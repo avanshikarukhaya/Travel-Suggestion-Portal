@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Login</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{
+  background: linear-gradient(135deg,#667eea,#764ba2);
+}
+.card{
+  max-width:400px;
+  margin:auto;
+  margin-top:100px;
+  padding:20px;
+  border-radius:15px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card text-center">
+  <h3>Login</h3>
+
+  <input id="user" class="form-control mb-2" placeholder="Username">
+  <input id="pass" type="password" class="form-control mb-2" placeholder="Password">
+
+  <button class="btn btn-primary" onclick="login()">Login</button>
+
+  <p class="mt-2">
+    New user? <a href="signup.html">Signup</a>
+  </p>
+</div>
+
+<script>
+function login(){
+  let u=document.getElementById("user").value.trim();
+  let p=document.getElementById("pass").value.trim();
+
+  if(u==="" || p===""){
+    alert("Enter username and password");
+    return;
+  }
+
+  let stored = localStorage.getItem("user_"+u);
+
+  if(!stored){
+    alert("User not found");
+    return;
+  }
+
+  let userData = JSON.parse(stored);
+
+  if(userData.password === p){
+    localStorage.setItem("user", u);
+    window.location.href="travel.html";
+  } else {
+    alert("Wrong password");
+  }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Travel Suggestion Portal</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body {
+  background: linear-gradient(135deg,#4facfe,#00f2fe);
+  font-family: Arial;
+}
+.dark {
+  background: #121212 !important;
+  color: white;
+}
+.card {
+  border-radius: 15px;
+  overflow: hidden;
+  transition: 0.3s;
+}
+.card:hover {
+  transform: scale(1.05);
+}
+.card img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  display: block;
+}
+.rating {
+  font-weight: bold;
+}
+.fav-btn {
+  cursor: pointer;
+  padding: 3px 8px;
+  border-radius: 12px;
+  border: 1px solid #007bff;
+  color: #007bff;
+  display: inline-block;
+  transition: 0.3s;
+  font-size: 12px;
+  width: fit-content;
+}
+.fav-btn:hover {
+  background: #007bff;
+  color: white;
+}
+.fav-active {
+  background: #007bff;
+  color: white;
+  box-shadow: 0 0 6px rgba(0,123,255,0.5);
+}
+
+.modal-img {
+  width: 100%;
+  max-width: 500px;
+  height: 300px;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+  margin: 0 auto 15px auto;
+}
+
+.carousel-control-prev,
+.carousel-control-next {
+  width: 5%;
+}
+
+.carousel-control-prev-icon,
+.carousel-control-next-icon {
+  background-color: rgba(0,0,0,0.6);
+  border-radius: 50%;
+  padding: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container py-4">
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2> Travel Suggestion Portal</h2>
+  <div id="authButtons"></div>
+</div>
+
+<div class="card p-3 mb-4">
+  <h5>Find Your Destination</h5>
+
+  <select id="weather" class="form-control mb-2" onchange="display()">
+    <option value="">Select Type</option>
+    <option value="beach">Beach</option>
+    <optionw value="mountain">Mountain</option>
+    <option value="city">City</option>
+    <option value="nature">Nature</option>
+  </select>
+
+  <label>Budget: ₹<span id="budgetValue">20000</span></label>
+  <input type="range" min="5000" max="40000" step="1000"
+  value="20000" id="budget" class="form-range"
+  oninput="updateBudget(); display();">
+
+</div>
+
+<div id="result" class="row"></div>
+
+<h3 class="mt-4">Favorites</h3>
+<div id="fav" class="row"></div>
+
+<div class="card p-3 mt-4">
+  <h5>Give Feedback</h5>
+  <input id="feedbackName" class="form-control mb-2" placeholder="Your Name">
+  <textarea id="feedbackText" class="form-control mb-2" placeholder="Write your feedback"></textarea>
+  <button class="btn btn-primary" onclick="submitFeedback()">Submit</button>
+
+  <div id="feedbackList" class="mt-3"></div>
+</div>
+
+</div>
+
+<div class="modal fade" id="detailModal">
+<div class="modal-dialog modal-lg">
+<div class="modal-content">
+<div class="modal-body" id="modalContent"></div>
+</div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+
+if(!localStorage.getItem("user")){
+  window.location.href="login.html";
+}
+
+function logout(){
+  localStorage.removeItem("user");
+  window.location.href="login.html";
+}
+
+function toggleDark(){
+  document.body.classList.toggle("dark");
+}
+
+function updateAuthUI(){
+  let user = localStorage.getItem("user");
+  let div = document.getElementById("authButtons");
+
+  if(user){
+    div.innerHTML = `
+      <span class="me-2">${user}</span>
+      <button class="btn btn-dark btn-sm" onclick="toggleDark()">Dark Mode</button>
+      <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+    `;
+  }else{
+    div.innerHTML = `
+      <button class="btn btn-primary btn-sm" onclick="goLogin()">Login</button>
+      <button class="btn btn-success btn-sm" onclick="goSignup()">Signup</button>
+    `;
+  }
+}
+
+function goLogin(){
+  window.location.href="login.html";
+}
+
+function goSignup(){
+  window.location.href="signup.html";
+}
+
+function updateBudget(){
+  document.getElementById("budgetValue").innerText =
+  document.getElementById("budget").value;
+}
+
+function getRating(r){
+  return "Rating: " + r + " / 5";
+}
+
+let places = [
+{name:"Manali", weather:"mountain", price:15000, rating:5, images:["images/manali.jpg","images/manali1.png","images/manali2.png"] },
+{name:"Goa", weather:"beach", price:10000, rating:4, images:["images/goa2.png", "images/goa1.png", "images/goa.png"]},
+{name:"Shimla", weather:"mountain", price:12000, rating:4, images:["images/shimla2.png", "images/shimla1.png", "images/shimla.png"]},
+{name:"Kerala", weather:"nature", price:20000, rating:5, images:["images/kerala.png", "images/kerala1.png", "images/kerala2.png"]},
+{name:"Rishikesh", weather:"nature", price:9000, rating:4, images:["images/rishikesh.png", "images/rishikesh1.png", "images/rishikesh2.png"]},
+{name:"Delhi", weather:"city", price:9000, rating:4, images:["images/delhi.png", "images/delhi1.png", "images/delhi2.png"]},
+{name:"Darjeeling", weather:"mountain", price:14000, rating:4, images:["images/darjeeling.png", "images/darjeeling1.png", "images/darjeeling2.png"]},
+{name:"Bangalore", weather:"city", price:13000, rating:4, images:["images/bangalore2.png", "images/bangalore1.png", "images/bangalore.png"]},
+{name:"Chennai", weather:"city", price:10000, rating:3, images:["images/chennai.png", "images/chennai1.png", "images/chennai2.png"]},
+{name:"Coorg", weather:"nature", price:16000, rating:5, images:["images/coorg1.png", "images/coorg.png", "images/coorg2.png"]},
+{name:"Munnar", weather:"nature", price:17000, rating:5, images:["images/munnar2.png", "images/munnar1.png", "images/munnar.png"]},
+{name:"Pondicherry", weather:"beach", price:17000, rating:4, images:["images/pondicherry.png", "images/pondicherry1.png", "images/pondicherry2.png"]},
+];
+
+let details = {
+"Manali":{days:"4-5 Days",transport:"Bus, Car, Flight via Kullu",places:"Solang Valley, Rohtang Pass, Hidimba Temple",plan:"Day 1 arrival, Day 2 Solang Valley, Day 3 Rohtang Pass, Day 4 local visit"},
+"Shimla":{days:"3-4 Days",transport:"Bus, Train, Car",places:"Mall Road, Kufri, Jakhoo Temple",plan:"Day 1 Mall Road, Day 2 Kufri, Day 3 temples"},
+"Goa":{days:"4-5 Days",transport:"Flight, Train, Bus",places:"Baga Beach, Fort Aguada, Anjuna Beach",plan:"Day 1 beach, Day 2 forts, Day 3 water sports"},
+"Kerala":{days:"5-6 Days",transport:"Flight, Train",places:"Munnar, Alleppey, Kochi",plan:"Day 1 Kochi, Day 2 Munnar, Day 3 Alleppey"},
+"Rishikesh":{days:"2-3 Days",transport:"Bus, Train",places:"Laxman Jhula, Rafting, Ganga Aarti",plan:"Day 1 temples, Day 2 rafting"},
+"Delhi":{days:"2-3 Days",transport:"Metro, Bus, Flight",places:"Red Fort, India Gate, Qutub Minar",plan:"Day 1 monuments, Day 2 markets"},
+"Darjeeling":{days:"3-4 Days",transport:"Train, Flight",places:"Tiger Hill, Tea Gardens",plan:"Day 1 town, Day 2 sunrise"},
+"Bangalore":{days:"2-3 Days",transport:"Flight, Train",places:"Lalbagh, Cubbon Park",plan:"Day 1 parks, Day 2 city"},
+"Chennai":{days:"2-3 Days",transport:"Flight, Train",places:"Marina Beach, Temple",plan:"Day 1 beach, Day 2 temples"},
+"Coorg":{days:"3-4 Days",transport:"Car, Bus",places:"Abbey Falls, Coffee Estates",plan:"Day 1 falls, Day 2 estates"},
+"Munnar":{days:"3-4 Days",transport:"Car, Bus",places:"Tea Gardens, National Park",plan:"Day 1 gardens, Day 2 park"},
+"Pondicherry":{days:"2-3 Days",transport:"Bus, Car",places:"Rock Beach, Auroville",plan:"Day 1 beach, Day 2 Auroville"}
+};
+
+function openModal(p){
+
+let d = details[p.name];
+let indicators = "";
+let slides = "";
+
+let imgs = p.images ? p.images : [p.img];
+imgs.forEach((img, index)=>{
+  indicators += `
+    <button type="button" data-bs-target="#carouselExample"
+    data-bs-slide-to="${index}" ${index===0?"class='active'":""}></button>
+  `;
+
+  slides += `
+    <div class="carousel-item ${index===0?"active":""}">
+      <img src="${img}" class="d-block w-100 modal-img">
+    </div>
+  `;
+});
+
+let html = `
+<div id="carouselExample" class="carousel slide" data-bs-ride="carousel" data-bs-interval="2000">
+
+  <div class="carousel-indicators">
+    ${indicators}
+  </div>
+
+  <div class="carousel-inner">
+    ${slides}
+  </div>
+
+  <button class="carousel-control-prev" type="button"
+  data-bs-target="#carouselExample" data-bs-slide="prev">
+    <span class="carousel-control-prev-icon"></span>
+  </button>
+
+  <button class="carousel-control-next" type="button"
+  data-bs-target="#carouselExample" data-bs-slide="next">
+    <span class="carousel-control-next-icon"></span>
+  </button>
+
+</div>
+
+<h4 class="mt-3">${p.name}</h4>
+<p>${getRating(p.rating)}</p>
+<p>Price: ₹${p.price}</p>
+<p><b>Duration:</b> ${d.days}</p>
+<p><b>Transport:</b> ${d.transport}</p>
+<p><b>Places:</b> ${d.places}</p>
+<p><b>Plan:</b> ${d.plan}</p>
+`;
+
+document.getElementById("modalContent").innerHTML = html;
+
+let modal = new bootstrap.Modal(document.getElementById("detailModal"));
+modal.show();
+}
+
+function display(){
+
+let weather = document.getElementById("weather").value;
+let budget = document.getElementById("budget").value;
+
+let favs = JSON.parse(localStorage.getItem("fav"))||[];
+
+let data = places.filter(p =>
+(p.price <= budget) &&
+(weather=="" || p.weather==weather)
+);
+
+let out="";
+data.forEach((p)=>{
+
+let isFav = favs.some(f=>f.name===p.name);
+
+out+=`
+<div class="col-md-4">
+<div class="card p-2 mb-3" onclick='openModal(${JSON.stringify(p)})' style="cursor:pointer">
+
+<img src="${p.images ? p.images[0] : p.img}">
+
+<h5>${p.name}</h5>
+<div class="rating">${getRating(p.rating)}</div>
+<p>Price: ₹${p.price}</p>
+
+<span class="fav-btn ${isFav?"fav-active":""}" onclick='event.stopPropagation(); toggleFav(${JSON.stringify(p)})'>
+${isFav?"Added":"Fav"}
+</span>
+
+</div>
+</div>`;
+});
+
+document.getElementById("result").innerHTML = out;
+}
+
+function toggleFav(p){
+let f=JSON.parse(localStorage.getItem("fav"))||[];
+let i=f.findIndex(x=>x.name===p.name);
+if(i>-1){f.splice(i,1);} else {f.push(p);}
+localStorage.setItem("fav",JSON.stringify(f));
+display(); 
+showFav();
+}
+
+function showFav(){
+let f=JSON.parse(localStorage.getItem("fav"))||[];
+let out="";
+f.forEach(p=>{
+out+=`
+<div class="col-md-3">
+<div class="card p-2">
+<img src="${p.images[0]}">
+<p>${p.name}</p>
+<button class="btn btn-danger btn-sm"
+onclick='toggleFav(${JSON.stringify(p)})'>Remove</button>
+</div>
+</div>`;
+});
+document.getElementById("fav").innerHTML=out;
+}
+
+function submitFeedback(){
+let name = document.getElementById("feedbackName").value.trim();
+let text = document.getElementById("feedbackText").value.trim();
+
+if(name==="" || text===""){
+alert("Enter name and feedback");
+return;
+}
+
+let feedbacks = JSON.parse(localStorage.getItem("feedbacks"))||[];
+
+feedbacks.push({name,text});
+
+localStorage.setItem("feedbacks",JSON.stringify(feedbacks));
+
+document.getElementById("feedbackName").value="";
+document.getElementById("feedbackText").value="";
+
+showFeedback();
+}
+
+function showFeedback(){
+let feedbacks = JSON.parse(localStorage.getItem("feedbacks"))||[];
+
+let out="";
+feedbacks.forEach(f=>{
+out+=`
+<div class="card p-2 mb-2">
+<strong>${f.name}</strong>
+<p>${f.text}</p>
+</div>`;
+});
+
+document.getElementById("feedbackList").innerHTML=out;
+}
+
+updateAuthUI();
+updateBudget();
+display();
+showFav();
+showFeedback();
+
+</script>
+
+</body>
+</html>
